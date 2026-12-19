@@ -39,6 +39,18 @@
 
 ---
 
+## Standardized Models
+
+| Group | Backbone ID | HuggingFace Model | VRAM (vLLM) | Usage |
+| :--- | :--- | :--- | :--- | :--- |
+| Base (24 agents = 4 × 6 roles) | `qwen2p5_7b_turbo` | `Qwen/Qwen2.5-7B-Instruct` | ~15 GB (BF16) | Base router training |
+| Base | `llama3_8b_lite` | `meta-llama/Meta-Llama-3-8B-Instruct` | ~16 GB (BF16) | Base router training |
+| Base *(LOBO held-out)* | `gpt_oss_20b` | `openai/gpt-oss-20b` | ~14 GB (MXFP4) | Base training / LOBO unseen backbone |
+| Base | `mixtral_8x7b` | `nm-testing/Mixtral-8x7B-Instruct-v0.1-W4A16-quantized` | ~25 GB (W4A16) | Base router training |
+| **New Onboarded Agents (#5)** | **`deepseek_r1_qwen7b`** | **`deepseek-ai/DeepSeek-R1-Distill-Qwen-7B`** *(ungated)* | **~15 GB (BF16)** | **Few-shot onboarding (`cot` + custom `verifier`)** |
+
+---
+
 ## Quickstart
 
 ### 1. Environment Setup

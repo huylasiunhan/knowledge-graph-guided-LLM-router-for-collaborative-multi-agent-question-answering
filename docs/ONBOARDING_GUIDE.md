@@ -3,8 +3,28 @@
 This guide walks through the end-to-end workflow for adding a brand-new agent (new LLM backbone and/or custom prompting strategy) to an existing **AgentRouter** without retraining from scratch, as well as running **Leave-One-Backbone-Out (LOBO)** evaluations.
 
 > **Interactive Notebooks (Checkpoint-Aware, Colab + Local Ready):**
-> - **[colab_fewshot_onboarding.ipynb](../colab_fewshot_onboarding.ipynb)** — Checks for an existing `router.ckpt.pt` (reuses it automatically or trains from scratch if absent), selects a compact probe set, enrolls new agent(s), verifies zero base checkpoint drift via SHA-256, plots Before vs After charts, and exports a `.zip` report.
-> - **[colab_lobo_benchmark.ipynb](../colab_lobo_benchmark.ipynb)** — Runs the full Leave-One-Backbone-Out benchmark across probe sizes $M \in \{10, 20, 40, 80\}$ comparing Base-only, Zero-Shot ID, Closed-Form Ridge, Frozen Inversion (with/without adapter), `InductiveRouterGNN`, and Oracle upper bound, reusing saved checkpoints automatically.
+> - **[colab_fewshot_onboarding.ipynb](../colab_fewshot_onboarding.ipynb)** — Checks for an existing `router.ckpt.pt` (reuses it automatically or trains from scratch if absent), selects a compact probe set, enrolls the canonical 5th model (`deepseek-ai/DeepSeek-R1-Distill-Qwen-7B`), verifies zero base checkpoint drift via SHA-256, plots Before vs After charts, and exports a `.zip` report.
+> - **[colab_lobo_benchmark.ipynb](../colab_lobo_benchmark.ipynb)** — Runs the full Leave-One-Backbone-Out benchmark holding out `BACKBONE::gpt_oss_20b` across probe sizes $M \in \{10, 20, 40, 80\}$ comparing Base-only, Zero-Shot ID, Closed-Form Ridge, Frozen Inversion (with/without adapter), `InductiveRouterGNN`, and Oracle upper bound, reusing saved checkpoints automatically.
+
+---
+
+## Standardized Model Roster
+
+To keep experiments reproducible and GPU-friendly (verified on Colab Pro **A100 40GB / H100**), the project standardizes on **4 base backbones (24 base agents)** plus **1 canonical 5th backbone (2 new agents)** for few-shot onboarding:
+
+| Role in Pipeline | Backbone ID | HuggingFace Model | Precision / VRAM | Agents |
+| :--- | :--- | :--- | :--- | :--- |
+| Base #1 | `BACKBONE::qwen2p5_7b_turbo` | `Qwen/Qwen2.5-7B-Instruct` | BF16 (~15 GB) | 6 strategies (`raw`, `cot`, `sc`, `mad`, `react_reflect`, `summary`) |
+| Base #2 | `BACKBONE::llama3_8b_lite` | `meta-llama/Meta-Llama-3-8B-Instruct` | BF16 (~16 GB) | 6 strategies |
+| Base #3 *(LOBO held-out)* | `BACKBONE::gpt_oss_20b` | `openai/gpt-oss-20b` | MXFP4 (~14 GB) | 6 strategies |
+| Base #4 | `BACKBONE::mixtral_8x7b` | `nm-testing/Mixtral-8x7B-Instruct-v0.1-W4A16-quantized` | W4A16 (~25 GB) | 6 strategies |
+| **New Agent Backbone (#5)** | **`BACKBONE::deepseek_r1_qwen7b`** | **`deepseek-ai/DeepSeek-R1-Distill-Qwen-7B`** *(ungated)* | **BF16 (~15 GB)** | **`cot`** (inherited) + **`verifier`** (brand-new strategy) |
+
+**Why `deepseek-ai/DeepSeek-R1-Distill-Qwen-7B`?**
+- **100% ungated** on HuggingFace (zero license gating issues on Colab).
+- **Compact (~15 GB BF16)** — loads fast in vLLM on L4 24GB, A100 40GB, or H100.
+- **Distinct reasoning paradigm (`<think>...</think>`)** natively supported by `agentrouter_train/inference/prompts.py`, testing both a **new backbone** (`cot`) and a **new unseen role** (`verifier`) simultaneously.
+- For **LOBO benchmarking (`colab_lobo_benchmark.ipynb`)**, no extra model download is required: `BACKBONE::gpt_oss_20b` (6 agents) is held out from the existing 24-agent cache as the unseen backbone.
 
 ---
 

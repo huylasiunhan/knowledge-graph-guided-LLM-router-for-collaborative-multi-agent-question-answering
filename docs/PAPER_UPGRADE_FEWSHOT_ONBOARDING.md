@@ -126,3 +126,8 @@ To rigorously validate zero-retrain onboarding without requiring new API runs:
    - `inductive_router` (Method 2)
    - `oracle` (upper bound across all 24 agents)
 5. Track **Test EM**, **Test F1**, **Enrolled Top-k Selection Rate**, **Enrolled Top-1 Rate**, and **Mean Enrolled Probability Mass** across question types.
+
+### Real-World New-Model Onboarding Setup (`colab_fewshot_onboarding.ipynb`)
+Beyond LOBO evaluation on the 4 base backbones, we standardize on **`deepseek-ai/DeepSeek-R1-Distill-Qwen-7B`** (`BACKBONE::deepseek_r1_qwen7b`, ungated, ~15 GB BF16 VRAM) as the canonical **5th unseen backbone** to demonstrate live onboarding of both:
+1. **`BACKBONE::deepseek_r1_qwen7b::AGENT::cot`** — unseen reasoning model paired with an existing strategy (`cot`), and
+2. **`BACKBONE::deepseek_r1_qwen7b::AGENT::verifier`** — unseen reasoning model paired with a **brand-new custom strategy** (`verifier`, mapped to `<UNK_ROLE>` in `InductiveRouterGNN` and heuristic/q-ref entity links in `graph_ops.py`).

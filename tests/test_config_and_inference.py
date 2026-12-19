@@ -55,9 +55,11 @@ def test_agent_id_parsing_and_dynamic_vocab():
 
 def test_canonical_yaml_configs_and_roles_json():
     bbs = load_backbones_config(DEFAULT_BACKBONES_YAML)
-    assert len(bbs) == 4
+    assert len(bbs) == 5
     assert "BACKBONE::qwen2p5_7b_turbo" in bbs
+    assert "BACKBONE::deepseek_r1_qwen7b" in bbs
     assert get_hf_model_map()["BACKBONE::gpt_oss_20b"] == "openai/gpt-oss-20b"
+    assert get_hf_model_map()["BACKBONE::deepseek_r1_qwen7b"] == "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B"
     assert "BACKBONE::mixtral_8x7b" in get_together_model_map()
 
     strats = load_strategies_config(DEFAULT_STRATEGIES_YAML)

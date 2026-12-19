@@ -46,3 +46,16 @@ backbones:
     merge_system_into_user: true
     is_reasoning: false
     max_tokens: 512
+
+  # === Canonical 5th Backbone for Few-Shot Onboarding Extension ===
+  # Ungated HF reasoning model (~15 GB VRAM in BF16; fits L4 24GB / A100 40GB / H100 cleanly)
+  BACKBONE::deepseek_r1_qwen7b:
+    hf_model: "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B"
+    together_model: "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B"
+    ctx: 32768
+    dtype: "bfloat16"
+    quantization: "none"
+    enforce_eager: false
+    merge_system_into_user: false
+    is_reasoning: true
+    max_tokens: 4096
