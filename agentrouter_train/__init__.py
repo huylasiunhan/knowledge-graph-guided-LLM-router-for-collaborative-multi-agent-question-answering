@@ -1,6 +1,88 @@
 # -*- coding: utf-8 -*-
-from .llm import OpenAILLM
 from .text_utils import normalize_space, canon_for_match, exact_match, f1_score
 from .io_utils import load_pyg, find_json_by_question, read_json, truncate, subgraph_blocks
-from .model import RouterGNN
-# from .trainer import Trainer
+from .config import (
+    discover_vocab_from_agents,
+    extract_backbone_id,
+    extract_role_id,
+    get_hf_model_map,
+    get_together_model_map,
+    load_agents_override,
+    load_backbones_config,
+    load_strategies_config,
+    normalize_name,
+    parse_agent_id,
+    resolve_agent_specs,
+)
+from .inference import (
+    AnswerCacheStore,
+    OpenAILLM,
+    build_qa_messages,
+    clean_answer,
+    qid_md5,
+    unwrap_answer_text,
+)
+from .models import InductiveRouterGNN, ProbeCapabilityEncoder, RouterGNN
+from .onboarding import (
+    AgentRegistry,
+    CalibrationConfig,
+    ClosedFormCalibrator,
+    EnrolledAgent,
+    FrozenRouterCalibrator,
+    extract_probe_graphs,
+    filter_graph_agents,
+    inject_enrolled_agents,
+    load_probe_set,
+    save_probe_set,
+    select_probe_set,
+)
+from .trainer import Trainer, aggregate_answers, infer_metadata, soft_targets_from_f1
+from .evaluator import RouterEvaluator
+
+__all__ = [
+    "normalize_space",
+    "canon_for_match",
+    "exact_match",
+    "f1_score",
+    "load_pyg",
+    "find_json_by_question",
+    "read_json",
+    "truncate",
+    "subgraph_blocks",
+    "discover_vocab_from_agents",
+    "extract_backbone_id",
+    "extract_role_id",
+    "get_hf_model_map",
+    "get_together_model_map",
+    "load_agents_override",
+    "load_backbones_config",
+    "load_strategies_config",
+    "normalize_name",
+    "parse_agent_id",
+    "resolve_agent_specs",
+    "AnswerCacheStore",
+    "OpenAILLM",
+    "build_qa_messages",
+    "clean_answer",
+    "qid_md5",
+    "unwrap_answer_text",
+    "RouterGNN",
+    "InductiveRouterGNN",
+    "ProbeCapabilityEncoder",
+    "AgentRegistry",
+    "EnrolledAgent",
+    "CalibrationConfig",
+    "FrozenRouterCalibrator",
+    "ClosedFormCalibrator",
+    "filter_graph_agents",
+    "inject_enrolled_agents",
+    "select_probe_set",
+    "save_probe_set",
+    "load_probe_set",
+    "extract_probe_graphs",
+    "Trainer",
+    "aggregate_answers",
+    "infer_metadata",
+    "soft_targets_from_f1",
+    "RouterEvaluator",
+]

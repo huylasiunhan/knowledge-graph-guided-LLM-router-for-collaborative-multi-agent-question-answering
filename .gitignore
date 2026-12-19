@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+runs/
+data/
+*.ckpt.pt
+agent_answers_cache.jsonl
+.DS_Store

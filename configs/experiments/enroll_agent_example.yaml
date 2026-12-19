@@ -1,0 +1,33 @@
+# Example specification for onboarding one or more brand-new agents into a trained router
+# using only a small probe dataset (no full router retraining required).
+#
+# Usage:
+#   python scripts/enroll_agent.py \
+#       --agent_cfg configs/experiments/enroll_agent_example.yaml \
+#       --ckpt runs/2wiki_base/router.ckpt.pt \
+#       --probe_qids runs/2wiki_base/probe_qids.json \
+#       --pt_path data/2wiki_train_pyg.pt \
+#       --json_dir data/2wiki_train_json \
+#       --cache_path runs/2wiki_base/agent_answers_cache.jsonl \
+#       --registry_out runs/2wiki_base/agent_registry.pt
+
+agents:
+  # Option 1: Single custom agent inheriting `cot` prompt & top_k from configs/strategies.yaml
+  - id: "BACKBONE::deepseek_r1_qwen7b::AGENT::cot"
+    backbone_id: "BACKBONE::deepseek_r1_qwen7b"
+    role: "cot"
+    model: "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B"
+    backend: "vllm"               # "cache" (already scored) | "vllm" | "api"
+    is_reasoning: true
+    max_tokens: 4096
+
+  # Option 2: Agent with a brand-new custom prompt/role
+  - id: "BACKBONE::deepseek_r1_qwen7b::AGENT::verifier"
+    backbone_id: "BACKBONE::deepseek_r1_qwen7b"
+    role: "verifier"
+    model: "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B"
+    backend: "vllm"
+    top_k: 30
+    prompt: >-
+      You are a strict verification QA agent. Cross-check every bridge entity against the context
+      before answering. Return ONLY one JSON object {"answer": "<short factual answer>"}.

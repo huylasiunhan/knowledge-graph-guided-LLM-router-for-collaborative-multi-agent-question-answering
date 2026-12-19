@@ -1,0 +1,24 @@
+# Standard offline RouterGNN training config for 2WikiMultihopQA
+dataset: "2wiki"
+pt_path: "data/2wiki_train_pyg.pt"
+json_dir: "data/2wiki_train_json"
+val_pt_path: "data/2wiki_val_pyg.pt"
+val_json_dir: "data/2wiki_val_json"
+test_pt_path: "data/2wiki_test_pyg.pt"
+test_json_dir: "data/2wiki_test_json"
+out_dir: "runs/2wiki_base"
+agents_cfg: "prompts/roles.json"
+
+router_arch: "router_gnn"
+epochs: 20
+hid_dim: 128
+layers: 2
+lr: 0.0001
+topk_eval: 3
+target_tau: 0.25
+label_smooth: 0.001
+use_instance_norm: 1
+shuffle: true
+device: "cuda"
+use_llm: 0
+eval_allow_llm: 0

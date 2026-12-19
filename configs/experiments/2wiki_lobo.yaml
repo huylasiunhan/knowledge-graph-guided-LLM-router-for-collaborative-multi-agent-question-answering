@@ -1,0 +1,31 @@
+# Leave-One-Backbone-Out (LOBO) benchmark configuration for evaluating
+# few-shot agent onboarding without retraining the base router.
+
+dataset: "2wiki"
+held_out_backbone: "BACKBONE::gpt_oss_20b"
+probe_sizes: [10, 20, 40, 80]
+probe_strategy: "stratified_variance_diverse"
+topk_eval: 3
+seed: 42
+
+calibration:
+  method: "frozen_inversion"       # frozen_inversion | closed_form
+  steps: 120
+  lr: 0.05
+  tau_target: 0.25
+  tau_warmstart: 0.2
+  lambda_alpha_prior: 0.01
+  lambda_delta_l2: 0.001
+  lambda_kl: 0.25
+  lambda_task: 0.5
+  use_hybrid_manifold: true
+  edge_strategy: "inherit_role_or_heuristic"
+
+inductive_router:
+  epochs: 20
+  hid_dim: 128
+  layers: 2
+  lr: 0.0002
+  probe_dropout: 0.25
+  score_noise_std: 0.03
+  agent_dropout: 0.25

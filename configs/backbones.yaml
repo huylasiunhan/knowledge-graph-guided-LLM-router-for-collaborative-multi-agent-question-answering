@@ -1,0 +1,48 @@
+# Canonical registry of LLM backbones used by AgentRouter.
+# Adding a new backbone here makes it available across vLLM precomputation,
+# Together/OpenAI inference, and few-shot agent onboarding without editing code.
+
+backbones:
+  BACKBONE::qwen2p5_7b_turbo:
+    hf_model: "Qwen/Qwen2.5-7B-Instruct"
+    together_model: "Qwen/Qwen2.5-7B-Instruct-Turbo"
+    ctx: 32000
+    dtype: "bfloat16"
+    quantization: "none"
+    enforce_eager: false
+    merge_system_into_user: false
+    is_reasoning: false
+    max_tokens: 512
+
+  BACKBONE::llama3_8b_lite:
+    hf_model: "meta-llama/Meta-Llama-3-8B-Instruct"
+    together_model: "meta-llama/Meta-Llama-3-8B-Instruct-Lite"
+    ctx: 8192
+    dtype: "bfloat16"
+    quantization: "none"
+    enforce_eager: false
+    merge_system_into_user: false
+    is_reasoning: false
+    max_tokens: 512
+
+  BACKBONE::gpt_oss_20b:
+    hf_model: "openai/gpt-oss-20b"
+    together_model: "openai/gpt-oss-20b"
+    ctx: 128000
+    dtype: "auto"
+    quantization: "auto"
+    enforce_eager: false
+    merge_system_into_user: false
+    is_reasoning: true
+    max_tokens: 4096
+
+  BACKBONE::mixtral_8x7b:
+    hf_model: "nm-testing/Mixtral-8x7B-Instruct-v0.1-W4A16-quantized"
+    together_model: "mistralai/Mixtral-8x7B-Instruct-v0.1"
+    ctx: 32000
+    dtype: "float16"
+    quantization: "auto"
+    enforce_eager: true
+    merge_system_into_user: true
+    is_reasoning: false
+    max_tokens: 512

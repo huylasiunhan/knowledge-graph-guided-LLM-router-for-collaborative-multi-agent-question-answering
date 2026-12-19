@@ -1,181 +1,123 @@
-# AgentRouter
+# AgentRouter — Knowledge-Graph-Guided Multi-Agent LLM Router (with Few-Shot Agent Onboarding)
+
+**AgentRouter** learns a knowledge-graph-guided heterogeneous routing policy (`HGTConv`) over collaborative multi-agent QA ensembles (LLM Backbones × Prompting Strategies) and extends the framework with **Few-Shot Inductive Agent Onboarding**: plug brand-new LLM agents or custom strategies into a trained router by scoring them on only a compact probe set ($M \approx 20\text{--}80$ questions), without retraining from scratch or rebuilding `.pt` graphs.
 
 ---
 
-## Table of Contents
+## Documentation
 
-- [Overview](#overview)
-- [Dependencies](#dependencies)
-- [Environment](#environment)
-- [Build Graph](#build-graph)
-- [Train Router](#train-router)
+- **[Architecture Overview](docs/ARCHITECTURE.md)** — Refactored modular package layout, single-source YAML configs, and backward-compatibility notes.
+- **[Paper Upgrade Specification](docs/PAPER_UPGRADE_FEWSHOT_ONBOARDING.md)** — Mathematical formulation of Stratified High-Variance Probe Selection, Frozen-Router Hybrid Manifold Embedding Inversion (Method 1), `InductiveRouterGNN` (Method 2), Closed-Form Ridge Calibration (Method 3), Dynamic Graph Injection, and the LOBO Benchmark Protocol.
+- **[Onboarding & LOBO User Guide](docs/ONBOARDING_GUIDE.md)** — Step-by-step CLI commands to enroll new agents and run Leave-One-Backbone-Out experiments.
 
 ---
 
-## Overview
+## Repository Structure
 
-### Nodes
-
-- `question`: one node per sample
-- `entity`: extracted by NER from context text
-- `agent`: fixed 4 roles — `retriever / reasoner / validator / explainer`
-
-### Edges
-
-- **Static**
-  - `entity ↔ entity` (co_occur)
-  - `question ↔ entity` (q_ref / support)
-  - `agent → entity` (manages)
-  - `entity → agent` (managed_by)
-- **Trainable**
-  - `question → agent` (q2agent) and reverse (q2agent_rev)
+```text
+.
+├── configs/
+│   ├── backbones.yaml                  # Canonical LLM backbone definitions
+│   ├── strategies.yaml                 # Canonical QA strategy templates (raw, cot, sc, mad, react_reflect, summary)
+│   └── experiments/                    # Base, LOBO, and new-agent onboarding YAML templates
+├── docs/                               # Architecture, paper upgrade math, and user guides
+├── graph_build/                        # Knowledge-graph extraction & PyG HeteroData builders
+├── agentrouter_train/
+│   ├── config.py                       # Unified config/spec loader & dynamic vocab discovery
+│   ├── models/                         # RouterGNN & InductiveRouterGNN (Probe Cross-Attention)
+│   ├── inference/                      # Shared QA prompts, AnswerCacheStore, API client, vLLM runner
+│   ├── onboarding/                     # probe_selector, calibrator, graph_ops, registry
+│   ├── trainer.py                      # Offline/online Trainer (supports LOBO & inductive training)
+│   └── evaluator.py                    # Dynamic top-k sweep, per-type metrics, enrolled analytics
+├── prompts/                            # Dataset question-type vocabs & legacy roles.json
+├── scripts/                            # CLI entrypoints (graph build, cache, train, enroll, eval, LOBO)
+├── tests/                              # Comprehensive pytest unit + integration + LOBO test suite
+├── colab_train_and_eval.ipynb          # Base 2Wiki pipeline (graph build, vLLM cache, base train/eval)
+├── colab_fewshot_onboarding.ipynb      # Checkpoint-aware few-shot new-agent onboarding pipeline
+└── colab_lobo_benchmark.ipynb          # Checkpoint-aware LOBO & InductiveRouterGNN paper benchmark
+```
 
 ---
 
-### Objective
+## Quickstart
 
-- Learn the routing distribution from question → agent to improve answer accuracy.
-
----
-
-## Dependencies
-
-### Step 1: Create Virtual Environment
+### 1. Environment Setup
 
 ```bash
 conda create -n GraphRAG python=3.11 -y
 conda activate GraphRAG
-```
-
-### Step 2: Install Requirements
-
-```bash
 pip install -r requirements.txt
-```
-
-### Step 3: Download spaCy Model
-
-```bash
 python -m spacy download en_core_web_trf
 ```
 
----
-
-## Environment
-
-Set up environment variables for LLM usage:
+### 2. Build Graphs & Train Base Router
 
 ```bash
-export OPENAI_API_KEY="sk-..."   #OpenAI API Key
-```
-
-## Build Graph
-
-### HotpotQA Example
-
-```bash
+# Build heterogeneous graphs (2WikiMultihopQA example)
 python scripts/build_graph_all.py \
-  --task hotpotqa \
-  --split validation \
-  --limit 100 \
-  --out_json data/hotpotqa_json \
-  --out_pyg  data/hotpotqa_pyg.pt \
-  --embed 1 \
-  --use_llm 1
-```
+  --task 2wiki --split train --limit 100 \
+  --out_json data/2wiki_json --out_pyg data/2wiki_pyg.pt --embed 1 --use_llm 0
 
-### 2Wiki Example
+# Enrich question types & embed to ordered .pt
+python scripts/enrich_question_type.py \
+  --dataset 2wiki --in_dir data/2wiki_json --out_dir data/2wiki_json_typed --split train
 
-```bash
-python scripts/build_graph_all.py \
-  --task 2wiki \
-  --split train \
-  --limit 100 \
-  --out_json data/2wiki_json \
-  --out_pyg  data/2wiki_pyg.pt \
-  --embed 1 \
-  --use_llm 1
-```
+python scripts/reembed_json_to_pt.py \
+  --json_dir data/2wiki_json_typed --out_pt data/2wiki_train_pyg.pt \
+  --embed 1 --model_name bert-base-uncased --pooling mean
 
-### Output Files
+# Precompute answers offline with vLLM (optional; supports --qids_file for probe-only scoring)
+python scripts/precompute_cache_vllm.py \
+  --pt_paths data/2wiki_train_pyg.pt data/2wiki_val_pyg.pt data/2wiki_test_pyg.pt \
+  --json_dirs data/2wiki_train_json data/2wiki_val_json data/2wiki_test_json \
+  --agents_cfg prompts/roles.json \
+  --cache_path runs/2wiki/agent_answers_cache.jsonl
 
-- out_json/ — one JSON graph per sample
-- out_pyg.pt — list of PyG HeteroData graphs for all samples in the split
-
----
-
-## Train Router
-
-If you want to add question type to question. Then using code below:
-
-### enrich_question_type.py / enrich_question_type_llm.py
-
-Adds a `"question type"` field to your already **processed JSON graphs**
-
-```bash
-    python enrich_question_type.py \
-    --dataset 2wiki \
-    --in_dir /path/to/in_jsons \
-    --out_dir /path/to/out_jsons \
-    --split train \
-    --index_base 0 \
-    --verify_n 5 # print first 5 graph information to check
-```
-
-```bash
-    python enrich_qtype_with_gpt.py \
-    --in_dir /path/to/in_jsons \
-    --out_dir /path/to/out_jsons
-```
-
-### Re-embed JSON graphs and save ordered .pt
-
-```bash
-python reembed_json_to_pt.py \
-      --json_dir path/to/json_graphs \
-      --out_pt  path/to/output/graphs_ordered.pt \
-      --embed 1 \
-      --model_name bert-base-uncased \
-      --pooling mean \
-      --max_length 256 \
-      --batch_size 64 \
-      --device auto \
-      --hash_dim 256 \
-      --verify_n 5
-```
-
-### Training Example: 2Wiki
-
-```bash
+# Train RouterGNN offline from cache
 python scripts/train_router.py \
+  --pt_path data/2wiki_train_pyg.pt --json_dir data/2wiki_train_json \
+  --val_pt_path data/2wiki_val_pyg.pt --val_json_dir data/2wiki_val_json \
+  --test_pt_path data/2wiki_test_pyg.pt --test_json_dir data/2wiki_test_json \
+  --out_dir runs/2wiki --dataset 2wiki --epochs 20 --device cuda --use_llm 0 --eval_allow_llm 0
+```
+
+### 3. Onboard a New Agent Without Retraining (Few-Shot Probe Scoring)
+
+```bash
+# 1) Select a compact 40-question stratified high-variance probe set
+python scripts/select_probe_set.py \
+  --pt_path data/2wiki_train_pyg.pt \
+  --cache_path runs/2wiki/agent_answers_cache.jsonl \
+  --num_probes 40 \
+  --out runs/2wiki/probe_qids.json
+
+# 2) Score & calibrate new agent(s) defined in YAML (takes ~1-2s on CPU once scored)
+python scripts/enroll_agent.py \
+  --agent_cfg configs/experiments/enroll_agent_example.yaml \
+  --ckpt runs/2wiki/router.ckpt.pt \
+  --probe_qids runs/2wiki/probe_qids.json \
   --pt_path data/2wiki_train_pyg.pt \
   --json_dir data/2wiki_train_json \
-  --val_pt_path data/2wiki_val_pyg.pt \
-  --val_json_dir data/2wiki_val_json \
-  --test_pt_path data/2wiki_test_pyg.pt \
-  --test_json_dir data/2wiki_test_json \
-  --out_dir runs/2wiki_router \
-  --epochs 5 \
-  --hid_dim 128 \
-  --layers 2 \
-  --use_llm 1 \
-  --dataset 2wiki
+  --cache_path runs/2wiki/agent_answers_cache.jsonl \
+  --registry_out runs/2wiki/agent_registry.pt \
+  --score_backend vllm \
+  --method frozen_inversion
 
+# 3) Evaluate with the newly onboarded agent(s) dynamically injected
+python scripts/eval_router.py \
+  --ckpt runs/2wiki/router.ckpt.pt \
+  --pt_path data/2wiki_test_pyg.pt \
+  --cache_path runs/2wiki/agent_answers_cache.jsonl \
+  --registry runs/2wiki/agent_registry.pt \
+  --topk 3 --topk_sweep --per_agent
 ```
 
-### Evaluation only
+See [docs/ONBOARDING_GUIDE.md](docs/ONBOARDING_GUIDE.md) for `InductiveRouterGNN` (zero-gradient onboarding) and automated Leave-One-Backbone-Out (LOBO) benchmark commands.
+
+---
+
+## Running Tests
 
 ```bash
-python scripts/train_router.py \
-  --eval_only \
-  --resume runs/2wiki_router/router.ckpt.pt \
-  --pt_path data/2wiki_train_pyg.pt \
-  --json_dir data/2wiki_train_json \
-  --val_pt_path data/2wiki_val_pyg.pt \
-  --val_json_dir data/2wiki_val_json \
-  --test_pt_path data/2wiki_test_pyg.pt \
-  --test_json_dir data/2wiki_test_json \
-  --eval_split both \
-  --out_dir runs/2wiki_eval
-
+pytest -v tests/
 ```

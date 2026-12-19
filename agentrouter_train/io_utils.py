@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
-import os, json, glob
-import regex as re
+import os, json, glob, re
 from typing import Dict, Any, Tuple, Optional, List
 from torch_geometric.data import HeteroData
 import torch
